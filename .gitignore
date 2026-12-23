@@ -1,0 +1,15 @@
+# Dépendances
+node_modules/
+
+# Build généré (créé automatiquement par GitHub Actions)
+dist/
+
+# Variables d'environnement secrètes
+.env
+.env.local
+.env.*.local
+
+# Logs & système
+npm-debug.log*
+.DS_Store
+Thumbs.db
