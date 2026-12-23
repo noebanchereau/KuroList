@@ -34,7 +34,7 @@ function AppShell() {
   const renderPage = () => {
     switch (activeTab) {
       case 'list':
-        return <MyListPage />;
+        return <MyListPage onNavigate={handleChangeTab} />;
       case 'ranking':
         return <RankingPage />;
       case 'settings':

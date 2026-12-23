@@ -8,7 +8,6 @@ import {
   LogIn,
   LogOut,
   ShieldCheck,
-  Sparkles,
   Trash2,
   Upload,
   User,
@@ -27,7 +26,6 @@ export default function SettingsPage() {
     exportListJson,
     importListJson,
     resetAllData,
-    loadStarterDemo,
     showToast,
   } = useAnime();
 
@@ -270,12 +268,7 @@ export default function SettingsPage() {
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.07] pt-4">
-          <button type="button" onClick={loadStarterDemo} className="btn-ghost text-xs">
-            <Sparkles className="h-3.5 w-3.5 text-purple-300" />
-            <span>Ajouter la sélection démo</span>
-          </button>
-
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-white/[0.07] pt-4">
           <button
             type="button"
             onClick={() => setConfirmResetOpen(true)}

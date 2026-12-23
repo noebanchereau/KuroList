@@ -4,7 +4,6 @@ import {
   fetchAnimeByIds,
   fetchFranchiseSeasons,
   fetchFranchiseSeasonsBatch,
-  fetchStarterAnimePack,
 } from '../services/anilist';
 import { loadCloudUserData, saveCloudUserData } from '../services/cloudSync';
 import { isSupabaseConfigured } from '../services/supabaseClient';
@@ -168,33 +167,12 @@ export function AnimeProvider({ children }) {
     return () => clearTimeout(timer);
   }, [animeList, settings, dismissedAlertIds, user?.id, user?.isLocalMode]);
 
-  // First launch: automatically fetch a small curated starter selection from AniList live API
+  // V1 starts cleanly without injecting demo data (LocalStorage or Supabase cloud sync)
   useEffect(() => {
     const initialized = localStorage.getItem(INIT_FLAG_KEY);
-    if (initialized) return;
-
-    localStorage.setItem(INIT_FLAG_KEY, '1');
-    if (animeList.length > 0) return;
-
-    let cancelled = false;
-    setIsInitializing(true);
-    fetchStarterAnimePack()
-      .then((pack) => {
-        if (!cancelled && pack.length > 0) {
-          setAnimeList(pack);
-        }
-      })
-      .catch(() => {
-        // Offline or API temporarily unreachable: leave clean empty state
-      })
-      .finally(() => {
-        if (!cancelled) setIsInitializing(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!initialized) {
+      localStorage.setItem(INIT_FLAG_KEY, '1');
+    }
   }, []);
 
   // Quietly enrich any existing LocalStorage entries missing exact seasonsInfo
@@ -612,24 +590,6 @@ export function AnimeProvider({ children }) {
     setDismissedAlertIds([]);
   }, []);
 
-  const loadStarterDemo = useCallback(async () => {
-    setIsInitializing(true);
-    try {
-      const pack = await fetchStarterAnimePack();
-      if (pack.length === 0) throw new Error('Vide');
-      setAnimeList((prev) => {
-        const existingIds = new Set(prev.map((a) => a.id));
-        const additions = pack.filter((a) => !existingIds.has(a.id));
-        return [...prev, ...additions];
-      });
-      showToast('Sélection démo chargée depuis AniList !', 'success');
-    } catch {
-      showToast('Impossible de charger la sélection démo (réseau).', 'error');
-    } finally {
-      setIsInitializing(false);
-    }
-  }, [showToast]);
-
   const exportListJson = useCallback(() => {
     const payload = {
       app: 'KuroList',
@@ -733,7 +693,6 @@ export function AnimeProvider({ children }) {
     updateSettings,
     dismissAlert,
     clearAllDismissed,
-    loadStarterDemo,
     exportListJson,
     importListJson,
     resetAllData,

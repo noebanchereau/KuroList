@@ -34,7 +34,6 @@ export default function HomePage({ onNavigate }) {
     markAsCompleted,
     openAnimeModal,
     refreshMetadata,
-    loadStarterDemo,
   } = useAnime();
   const { user } = useAuth();
 
@@ -160,13 +159,17 @@ export default function HomePage({ onNavigate }) {
                 Aucun animé en cours pour le moment
               </p>
               <p className="mt-1 max-w-md text-xs text-slate-400">
-                Utilise la barre de recherche en haut pour ajouter un animé depuis AniList, ou charge une sélection d’exemples.
+                Utilise la barre de recherche en haut pour ajouter ton premier animé depuis AniList, ou explore le Classement Mondial.
               </p>
             </div>
             {animeList.length === 0 && (
-              <button type="button" onClick={loadStarterDemo} className="btn-primary mt-1 text-xs">
+              <button
+                type="button"
+                onClick={() => onNavigate('ranking')}
+                className="btn-primary mt-1 text-xs"
+              >
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>Charger une sélection démo</span>
+                <span>Explorer le Classement Mondial</span>
               </button>
             )}
           </div>

@@ -28,8 +28,8 @@ const LANG_FILTERS = [
   { id: 'Attente VF', label: 'Attente VF' },
 ];
 
-export default function MyListPage() {
-  const { animeList, settings, openAnimeModal, loadStarterDemo } = useAnime();
+export default function MyListPage({ onNavigate }) {
+  const { animeList, settings, openAnimeModal } = useAnime();
 
   const [statusFilter, setStatusFilter] = useState('all');
   const [langFilter, setLangFilter] = useState('all');
@@ -152,9 +152,13 @@ export default function MyListPage() {
           <p className="max-w-md text-xs text-slate-400">
             Recherche n’importe quel animé dans la barre en haut pour commencer ta collection.
           </p>
-          <button type="button" onClick={loadStarterDemo} className="btn-primary mt-1 text-xs">
+          <button
+            type="button"
+            onClick={() => onNavigate?.('ranking')}
+            className="btn-primary mt-1 text-xs"
+          >
             <Sparkles className="h-3.5 w-3.5" />
-            <span>Charger une sélection démo</span>
+            <span>Parcourir le Classement Mondial</span>
           </button>
         </div>
       ) : filteredList.length === 0 ? (

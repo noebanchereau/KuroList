@@ -6,6 +6,7 @@ import {
   signInWithGoogle,
   signOut as serviceSignOut,
   signUpWithEmail,
+  resetPasswordForEmail as serviceResetPassword,
   subscribeToAuthChanges,
 } from '../services/authService';
 
@@ -69,6 +70,10 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
+  const requestPasswordReset = useCallback(async (email) => {
+    return serviceResetPassword(email);
+  }, []);
+
   const value = {
     user,
     isAuthenticated: Boolean(user),
@@ -81,6 +86,7 @@ export function AuthProvider({ children }) {
     loginWithGoogle,
     loginWithEmail,
     registerWithEmail,
+    requestPasswordReset,
     logout,
   };
 

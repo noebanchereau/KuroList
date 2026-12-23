@@ -237,6 +237,22 @@ export async function signUpWithEmail(name, email, password) {
   return persistUser(user);
 }
 
+export async function resetPasswordForEmail(email) {
+  const normalized = (email || '').trim().toLowerCase();
+  if (!normalized || !normalized.includes('@')) {
+    throw new Error('Veuillez saisir une adresse e-mail valide.');
+  }
+
+  if (isSupabaseConfigured && supabase) {
+    const redirectTo = `${window.location.origin}${window.location.pathname}`;
+    const { error } = await supabase.auth.resetPasswordForEmail(normalized, { redirectTo });
+    if (error) throw new Error(translateAuthError(error.message));
+    return true;
+  }
+
+  throw new Error('La réinitialisation de mot de passe nécessite la connexion Supabase.');
+}
+
 export async function signOut() {
   if (isSupabaseConfigured && supabase) {
     await supabase.auth.signOut();
