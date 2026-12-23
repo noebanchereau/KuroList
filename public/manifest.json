@@ -1,0 +1,27 @@
+{
+  "name": "KuroList — Suivi & Notation Animés",
+  "short_name": "KuroList",
+  "description": "Suivez, notez et recevez les actualités et prochaines saisons de vos animés en français.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#050711",
+  "theme_color": "#090C1B",
+  "categories": ["entertainment", "lifestyle"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
