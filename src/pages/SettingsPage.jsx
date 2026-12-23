@@ -79,7 +79,7 @@ export default function SettingsPage() {
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
                   <span className="inline-flex items-center gap-1 rounded-full border border-cyan-400/30 bg-cyan-500/15 px-2 py-0.5 text-[10px] font-semibold text-cyan-200">
                     <ShieldCheck className="h-3 w-3" />
-                    Connecté via {user.provider === 'google' ? 'Google OAuth' : 'E-mail'} ({isLocalMode ? 'Local' : 'Cloud'})
+                    Connecté par e-mail ({isLocalMode ? 'Local' : 'Cloud'})
                   </span>
                   {!isLocalMode && syncStatus !== 'idle' && (
                     <span
@@ -119,7 +119,7 @@ export default function SettingsPage() {
             <div className="space-y-1">
               <p className="text-sm font-semibold text-white">Non connecté (Mode invité local)</p>
               <p className="text-xs text-slate-400">
-                Tout fonctionne sans compte via LocalStorage. Connecte-toi via Google ou E-mail pour personnaliser ton profil.
+                Tout fonctionne sans compte via LocalStorage. Connecte-toi par e-mail pour synchroniser ta liste sur tous tes appareils.
               </p>
             </div>
             <button type="button" onClick={openAuthModal} className="btn-primary shrink-0">
@@ -132,7 +132,7 @@ export default function SettingsPage() {
         <p className="text-[11px] text-slate-400">
           {isLocalMode ? (
             <>
-              <strong>Mode local actif :</strong> tes données sont sauvegardées sur cet appareil. Ajoute tes clés Supabase dans <code className="text-purple-300">GitHub Secrets</code> pour activer la vraie connexion Google, E-mail et la synchro cloud (voir <code className="text-purple-300">README.md</code>).
+              <strong>Mode local actif :</strong> tes données sont sauvegardées sur cet appareil.
             </>
           ) : (
             <>

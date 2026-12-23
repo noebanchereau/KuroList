@@ -3,7 +3,6 @@ import {
   AUTH_PROVIDER,
   getInitialAuthUser,
   signInWithEmail,
-  signInWithGoogle,
   signOut as serviceSignOut,
   signUpWithEmail,
   resetPasswordForEmail as serviceResetPassword,
@@ -42,14 +41,6 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  const loginWithGoogle = useCallback(async () => {
-    const result = await signInWithGoogle();
-    if (result?.redirecting) return result;
-    setUser(result);
-    setAuthModalOpen(false);
-    return result;
-  }, []);
-
   const loginWithEmail = useCallback(async (email, password) => {
     const logged = await signInWithEmail(email, password);
     setUser(logged);
@@ -83,7 +74,6 @@ export function AuthProvider({ children }) {
     authModalOpen,
     openAuthModal: () => setAuthModalOpen(true),
     closeAuthModal: () => setAuthModalOpen(false),
-    loginWithGoogle,
     loginWithEmail,
     registerWithEmail,
     requestPasswordReset,

@@ -1,14 +1,28 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlertCircle, Loader2, Lock, Mail, ShieldCheck, User, X } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, Loader2, Lock, Mail, ShieldCheck, User, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useAnime } from '../context/AnimeContext';
+
+function getPasswordStrength(password) {
+  if (!password) return { score: 0, label: '', color: 'bg-white/10' };
+  let score = 0;
+  if (password.length >= 8) score += 1;
+  if (password.length >= 12) score += 1;
+  if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score += 1;
+  if (/\d/.test(password)) score += 1;
+  if (/[^A-Za-z0-9]/.test(password)) score += 1;
+
+  if (score <= 1) return { score: 1, label: 'Faible', color: 'bg-rose-500' };
+  if (score <= 2) return { score: 2, label: 'Moyen', color: 'bg-amber-500' };
+  if (score <= 3) return { score: 3, label: 'Bon', color: 'bg-cyan-400' };
+  return { score: 4, label: 'Très fort', color: 'bg-emerald-400' };
+}
 
 export default function AuthModal() {
   const {
     authModalOpen,
     closeAuthModal,
-    loginWithGoogle,
     loginWithEmail,
     registerWithEmail,
     requestPasswordReset,
@@ -20,14 +34,32 @@ export default function AuthModal() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [infoMessage, setInfoMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const strength = useMemo(() => getPasswordStrength(password), [password]);
+
+  const resetFormState = (nextMode) => {
+    setMode(nextMode);
+    setError('');
+    setInfoMessage('');
+    setConfirmPassword('');
+    setShowPassword(false);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setInfoMessage('');
+
+    if (mode === 'register' && password !== confirmPassword) {
+      setError('Les deux mots de passe ne correspondent pas.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       if (mode === 'forgot') {
@@ -44,9 +76,10 @@ export default function AuthModal() {
         const u = await registerWithEmail(name, email, password);
         if (u?.needsConfirmation) {
           setInfoMessage(
-            `Un lien de confirmation vient d'être envoyé à ${u.email}. Clique dessus puis connecte-toi !`
+            `Un lien de confirmation vient d’être envoyé à ${u.email}. Clique dessus puis connecte-toi !`
           );
           setPassword('');
+          setConfirmPassword('');
           return;
         }
         showToast(`Compte créé ! Bienvenue ${u.name}.`, 'success');
@@ -54,25 +87,10 @@ export default function AuthModal() {
       setName('');
       setEmail('');
       setPassword('');
+      setConfirmPassword('');
     } catch (err) {
       setError(err.message || 'Erreur lors de la connexion.');
     } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleGoogle = async () => {
-    setError('');
-    setInfoMessage('');
-    setSubmitting(true);
-    try {
-      const u = await loginWithGoogle();
-      if (u?.redirecting) {
-        return; // Browser is redirecting to Google OAuth
-      }
-      showToast(`Connecté avec Google (${u.name}) !`, 'success');
-    } catch (err) {
-      setError(err.message || 'Connexion Google indisponible.');
       setSubmitting(false);
     }
   };
@@ -118,7 +136,7 @@ export default function AuthModal() {
               <p className="mt-1 text-xs text-slate-400">
                 {mode === 'forgot'
                   ? 'Saisis ton adresse e-mail pour recevoir un lien de réinitialisation.'
-                  : 'Synchronise ta liste et tes notations sur tous tes appareils.'}
+                  : 'Connexion sécurisée par e-mail — synchronisation cloud automatique.'}
               </p>
             </div>
 
@@ -126,47 +144,9 @@ export default function AuthModal() {
               <div className="mb-5 flex items-start gap-2.5 rounded-2xl border border-cyan-400/25 bg-cyan-500/10 p-3 text-xs text-cyan-200">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
                 <p>
-                  <strong>Mode local actif :</strong> tes données sont sauvegardées dans ton navigateur. Prêt à être relié à Supabase ou Firebase Auth.
+                  <strong>Mode local actif :</strong> tes données sont sauvegardées dans ce navigateur.
                 </p>
               </div>
-            )}
-
-            {/* Google OAuth Button (hidden in forgot-password mode) */}
-            {mode !== 'forgot' && (
-              <>
-                <button
-                  type="button"
-                  onClick={handleGoogle}
-                  disabled={submitting}
-                  className="flex w-full items-center justify-center gap-3 rounded-xl border border-white/15 bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 shadow transition hover:bg-slate-100 active:scale-[0.98] disabled:opacity-60"
-                >
-                  <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      fill="#4285F4"
-                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                    />
-                    <path
-                      fill="#34A853"
-                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                    />
-                    <path
-                      fill="#FBBC05"
-                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                    />
-                    <path
-                      fill="#EA4335"
-                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                    />
-                  </svg>
-                  <span>Continuer avec Google</span>
-                </button>
-
-                <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-wider text-slate-500">
-                  <span className="h-px flex-1 bg-white/10" />
-                  <span>ou par e-mail</span>
-                  <span className="h-px flex-1 bg-white/10" />
-                </div>
-              </>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-3.5">
@@ -176,6 +156,7 @@ export default function AuthModal() {
                   <input
                     type="text"
                     required
+                    autoComplete="nickname"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Ton pseudo"
@@ -189,6 +170,7 @@ export default function AuthModal() {
                 <input
                   type="email"
                   required
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Adresse e-mail"
@@ -197,14 +179,59 @@ export default function AuthModal() {
               </div>
 
               {mode !== 'forgot' && (
+                <div className="space-y-1.5">
+                  <div className="relative">
+                    <Lock className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={mode === 'register' ? 'Mot de passe (8+ car., lettre & chiffre)' : 'Mot de passe'}
+                      className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2.5 pl-10 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-neon-violet/60 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                      className="absolute right-2.5 top-2 rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white transition"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+
+                  {/* Strength bar on signup */}
+                  {mode === 'register' && password.length > 0 && (
+                    <div className="flex items-center gap-2 px-1">
+                      <div className="flex flex-1 gap-1">
+                        {[1, 2, 3, 4].map((lvl) => (
+                          <div
+                            key={lvl}
+                            className={`h-1 flex-1 rounded-full transition-all ${
+                              strength.score >= lvl ? strength.color : 'bg-white/10'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <span className="text-[10px] font-semibold text-slate-300">
+                        {strength.label}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {mode === 'register' && (
                 <div className="relative">
                   <Lock className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
                   <input
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Mot de passe"
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Confirmer le mot de passe"
                     className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 focus:border-neon-violet/60 focus:outline-none"
                   />
                 </div>
@@ -214,11 +241,7 @@ export default function AuthModal() {
                 <div className="text-right">
                   <button
                     type="button"
-                    onClick={() => {
-                      setMode('forgot');
-                      setError('');
-                      setInfoMessage('');
-                    }}
+                    onClick={() => resetFormState('forgot')}
                     className="text-[11px] font-medium text-purple-300 hover:text-white transition"
                   >
                     Mot de passe oublié ?
@@ -256,11 +279,7 @@ export default function AuthModal() {
               {mode === 'forgot' ? (
                 <button
                   type="button"
-                  onClick={() => {
-                    setMode('login');
-                    setError('');
-                    setInfoMessage('');
-                  }}
+                  onClick={() => resetFormState('login')}
                   className="font-semibold text-purple-300 hover:text-white transition"
                 >
                   Retour à la connexion
@@ -270,11 +289,7 @@ export default function AuthModal() {
                   {mode === 'login' ? 'Pas encore de compte ?' : 'Déjà inscrit ?'}{' '}
                   <button
                     type="button"
-                    onClick={() => {
-                      setMode(mode === 'login' ? 'register' : 'login');
-                      setError('');
-                      setInfoMessage('');
-                    }}
+                    onClick={() => resetFormState(mode === 'login' ? 'register' : 'login')}
                     className="font-semibold text-purple-300 hover:text-white transition"
                   >
                     {mode === 'login' ? 'Créer un compte' : 'Se connecter'}

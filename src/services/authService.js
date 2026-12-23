@@ -99,35 +99,6 @@ export function subscribeToAuthChanges(callback) {
 }
 
 /**
- * Google OAuth login.
- * Preserves the exact origin + pathname so GitHub Pages subpaths
- * (e.g. https://pseudo.github.io/kurolist/) work seamlessly.
- */
-export async function signInWithGoogle() {
-  if (isSupabaseConfigured && supabase) {
-    const redirectTo = `${window.location.origin}${window.location.pathname}`;
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo },
-    });
-    if (error) throw new Error(translateAuthError(error.message));
-    return { redirecting: true };
-  }
-
-  await new Promise((r) => setTimeout(r, 450));
-  const user = {
-    id: 'local-google-user',
-    name: 'Membre Google (Local)',
-    email: 'demo.google@kurolist.fr',
-    provider: 'google',
-    avatar: buildAvatarUrl('Kuro Google'),
-    isLocalMode: true,
-    createdAt: new Date().toISOString(),
-  };
-  return persistUser(user);
-}
-
-/**
  * Classic Email / Password sign in.
  */
 export async function signInWithEmail(email, password) {
@@ -135,8 +106,8 @@ export async function signInWithEmail(email, password) {
   if (!normalized || !normalized.includes('@')) {
     throw new Error('Veuillez saisir une adresse e-mail valide.');
   }
-  if (!password || password.length < 4) {
-    throw new Error('Le mot de passe doit contenir au moins 4 caractères.');
+  if (!password || password.length < 6) {
+    throw new Error('Veuillez saisir votre mot de passe.');
   }
 
   if (isSupabaseConfigured && supabase) {
@@ -176,7 +147,7 @@ export async function signInWithEmail(email, password) {
 }
 
 /**
- * Classic Email / Password account registration.
+ * Classic Email / Password account registration with password strength checks.
  */
 export async function signUpWithEmail(name, email, password) {
   const cleanName = (name || '').trim();
@@ -188,8 +159,11 @@ export async function signUpWithEmail(name, email, password) {
   if (!normalized || !normalized.includes('@')) {
     throw new Error('Veuillez saisir une adresse e-mail valide.');
   }
-  if (!password || password.length < 6) {
-    throw new Error('Le mot de passe doit contenir au moins 6 caractères.');
+  if (!password || password.length < 8) {
+    throw new Error('Le mot de passe doit contenir au moins 8 caractères.');
+  }
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    throw new Error('Le mot de passe doit contenir au moins une lettre et un chiffre.');
   }
 
   if (isSupabaseConfigured && supabase) {
