@@ -201,7 +201,9 @@ export async function generateWrappedStoryImage(stats, userName = 'Otaku') {
 
       ctx.fillStyle = 'rgba(148,163,184,0.9)';
       ctx.font = '500 24px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText(`${anime.language || 'VOSTFR'} • ${anime.currentEpisode || anime.episodes || 0} ép.`, 316, y + 104);
+      const epsCount = anime.watchedEpisodes ?? anime.currentEpisode ?? anime.episodes ?? 0;
+      const seasonsCount = anime.releasedSeasonsTotal > 1 ? `${anime.releasedSeasonsTotal} sais. • ` : '';
+      ctx.fillText(`${anime.language || 'VOSTFR'} • ${seasonsCount}${epsCount} ép.`, 316, y + 104);
 
       // Score
       ctx.textAlign = 'right';

@@ -234,7 +234,7 @@ export default function WrappedPage({ onClose }) {
                   <div className="space-y-2.5 text-left">
                     {stats.top5.map((anime, idx) => (
                       <motion.div
-                        key={anime.id}
+                        key={anime.groupKey || anime.id}
                         initial={{ opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: idx * 0.08 }}
@@ -260,7 +260,11 @@ export default function WrappedPage({ onClose }) {
                           <h3 className="truncate font-display text-sm font-bold text-white sm:text-base">
                             {getPreferredTitle(anime.title)}
                           </h3>
-                          <p className="text-[11px] text-slate-300">{anime.language || 'VOSTFR'}</p>
+                          <p className="text-[11px] text-slate-300">
+                            {anime.language || 'VOSTFR'}
+                            {anime.releasedSeasonsTotal > 1 ? ` • ${anime.completedSeasonsCount}/${anime.releasedSeasonsTotal} sais.` : ''}
+                            {typeof anime.watchedEpisodes === 'number' ? ` • ${anime.watchedEpisodes} ép.` : ''}
+                          </p>
                         </div>
                         <div className="inline-flex items-center gap-1 rounded-xl bg-black/30 px-2.5 py-1 font-display text-sm font-extrabold text-amber-300">
                           <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
@@ -505,7 +509,7 @@ export default function WrappedPage({ onClose }) {
                     <div className="space-y-1.5">
                       {stats.top5.slice(0, 3).map((a, idx) => (
                         <div
-                          key={a.id}
+                          key={a.groupKey || a.id}
                           className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] p-1.5"
                         >
                           <span className="w-5 text-center font-display text-xs font-extrabold text-amber-300">

@@ -245,6 +245,24 @@ export function groupAnimeByFranchise(animeList, settings = { notifyVostfrForWai
         vals.length > 0 ? Math.round((vals.reduce((s, v) => s + v, 0) / vals.length) * 100) / 100 : null;
     }
 
+    // Average AniList community score across entries in the franchise
+    const worldScores = entries
+      .map((e) => e.averageScore)
+      .filter((s) => typeof s === 'number');
+    const averageScore =
+      worldScores.length > 0
+        ? Math.round((worldScores.reduce((sum, s) => sum + s, 0) / worldScores.length) * 10) / 10
+        : targetEntry.averageScore ?? null;
+
+    // Representative pacing for the franchise (most frequent non-skipped choice)
+    const pacingCounts = {};
+    entries.forEach((e) => {
+      if (e.ratings && !e.ratings.skipped?.pacing && e.ratings.pacing) {
+        pacingCounts[e.ratings.pacing] = (pacingCounts[e.ratings.pacing] || 0) + 1;
+      }
+    });
+    const pacing = Object.entries(pacingCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+
     // Deduplicated genres & alerts
     const genres = [...new Set(entries.flatMap((e) => e.genres || []))];
     const languages = [...new Set(entries.map((e) => e.language).filter(Boolean))];
@@ -294,6 +312,8 @@ export function groupAnimeByFranchise(animeList, settings = { notifyVostfrForWai
       seasonsInfo: info,
       targetEntry,
       globalScore,
+      averageScore,
+      pacing,
       criteriaAverages,
       ratedSeasonsCount: seasonScores.length,
       progressPercent,
@@ -465,10 +485,13 @@ export function detectAnimeAlerts(
 
 /**
  * Computes rich stats for the "Anime Wrapped" slideshow and PNG Story card.
+ * Groups multi-season franchises so each anime only appears ONCE in Top 5,
+ * Versus Mondial, genres, languages, and criterion averages.
  */
 export function computeWrappedStats(animeList) {
   const safeList = Array.isArray(animeList) ? animeList : [];
 
+  // Total episodes across ALL watched seasons (every episode counts!)
   const totalEpisodes = safeList.reduce((sum, item) => {
     if (item.status === 'completed' && item.episodes) {
       return sum + Math.max(item.episodes, item.currentEpisode || 0);
@@ -480,13 +503,15 @@ export function computeWrappedStats(animeList) {
   const totalHours = Math.round((totalMinutes / 60) * 10) / 10;
   const totalDays = Math.round((totalHours / 24) * 10) / 10;
 
-  const completedCount = safeList.filter((a) => a.status === 'completed').length;
-  const watchingCount = safeList.filter((a) => a.status === 'watching').length;
+  // Group seasons into unique franchises for rankings, profile, genres, and Top 5
+  const grouped = groupAnimeByFranchise(safeList);
 
-  // Top 5 personal based on global rating
-  const ratedAnime = safeList
-    .map((a) => ({ ...a, globalScore: calculateGlobalRating(a.ratings) }))
-    .filter((a) => a.globalScore !== null)
+  const completedCount = grouped.filter((g) => g.status === 'completed').length;
+  const watchingCount = grouped.filter((g) => g.status === 'watching').length;
+
+  // Top 5 personal based on franchise global rating (1 entry per anime)
+  const ratedAnime = grouped
+    .filter((g) => typeof g.globalScore === 'number')
     .sort((a, b) => {
       if (b.globalScore !== a.globalScore) return b.globalScore - a.globalScore;
       return (b.averageScore || 0) - (a.averageScore || 0);
@@ -494,11 +519,11 @@ export function computeWrappedStats(animeList) {
 
   const top5 = ratedAnime.slice(0, 5);
 
-  // Criterion averages
+  // Criterion averages (1 vote per franchise so multi-season sagas don't skew averages)
   const criteriaStats = RATING_CRITERIA.map((c) => {
-    const vals = safeList
-      .filter((a) => a.ratings && !a.ratings.skipped?.[c.key] && typeof a.ratings[c.key] === 'number')
-      .map((a) => a.ratings[c.key]);
+    const vals = grouped
+      .map((g) => g.criteriaAverages?.[c.key])
+      .filter((v) => typeof v === 'number');
     const avg = vals.length > 0 ? Math.round((vals.reduce((s, v) => s + v, 0) / vals.length) * 100) / 100 : null;
     return { ...c, average: avg, count: vals.length };
   });
@@ -507,38 +532,38 @@ export function computeWrappedStats(animeList) {
     .filter((c) => c.average !== null)
     .sort((a, b) => b.average - a.average)[0] || null;
 
-  // Pacing preference
+  // Pacing preference (1 vote per franchise)
   const pacingCounts = {};
-  safeList.forEach((a) => {
-    if (a.ratings && !a.ratings.skipped?.pacing && a.ratings.pacing) {
-      pacingCounts[a.ratings.pacing] = (pacingCounts[a.ratings.pacing] || 0) + 1;
+  grouped.forEach((g) => {
+    if (g.pacing) {
+      pacingCounts[g.pacing] = (pacingCounts[g.pacing] || 0) + 1;
     }
   });
   const topPacing = Object.entries(pacingCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
 
-  // Language split
+  // Language split (1 entry per franchise)
   let vfCount = 0;
   let vostfrCount = 0;
   let bothCount = 0;
   let waitingVfCount = 0;
-  safeList.forEach((a) => {
-    if (a.language === 'VF') vfCount += 1;
-    else if (a.language === 'VOSTFR') vostfrCount += 1;
-    else if (a.language === 'VF & VOSTFR') bothCount += 1;
-    else if (a.language === 'Attente VF') waitingVfCount += 1;
+  grouped.forEach((g) => {
+    if (g.language === 'VF') vfCount += 1;
+    else if (g.language === 'VOSTFR') vostfrCount += 1;
+    else if (g.language === 'VF & VOSTFR') bothCount += 1;
+    else if (g.language === 'Attente VF') waitingVfCount += 1;
   });
 
-  const totalLang = Math.max(1, safeList.length);
+  const totalLang = Math.max(1, grouped.length);
   const vfPercent = Math.round(((vfCount + bothCount) / totalLang) * 100);
   const vostfrPercent = Math.round(((vostfrCount + waitingVfCount + bothCount) / totalLang) * 100);
   const pureVfPercent = Math.round((vfCount / totalLang) * 100);
   const pureVostfrPercent = Math.round((vostfrCount / totalLang) * 100);
 
-  // Top 3 genres
+  // Top 3 genres (1 vote per franchise)
   const genreMap = {};
-  safeList.forEach((a) => {
-    (a.genres || []).forEach((g) => {
-      const fr = translateGenre(g);
+  grouped.forEach((g) => {
+    (g.genres || []).forEach((genre) => {
+      const fr = translateGenre(genre);
       genreMap[fr] = (genreMap[fr] || 0) + 1;
     });
   });
@@ -548,19 +573,19 @@ export function computeWrappedStats(animeList) {
     .sort((a, b) => b.count - a.count)
     .slice(0, 3);
 
-  // Global Versus (biggest gap between personal rating /5 and AniList score /20)
+  // Global Versus (biggest gap between personal franchise rating /5 and AniList average /20)
   let versus = null;
   let maxAbsDiff = -1;
-  ratedAnime.forEach((a) => {
-    if (typeof a.averageScore !== 'number') return;
-    const worldOn5 = Math.round((a.averageScore / 20) * 100) / 100;
-    const diff = Math.round((a.globalScore - worldOn5) * 100) / 100;
+  ratedAnime.forEach((g) => {
+    if (typeof g.averageScore !== 'number') return;
+    const worldOn5 = Math.round((g.averageScore / 20) * 100) / 100;
+    const diff = Math.round((g.globalScore - worldOn5) * 100) / 100;
     const absDiff = Math.abs(diff);
     if (absDiff > maxAbsDiff) {
       maxAbsDiff = absDiff;
       versus = {
-        anime: a,
-        personalScore: a.globalScore,
+        anime: g,
+        personalScore: g.globalScore,
         worldScore: worldOn5,
         diff,
         kind: diff >= 0 ? 'crush' : 'disagree',
@@ -570,11 +595,11 @@ export function computeWrappedStats(animeList) {
 
   const overallAvg =
     ratedAnime.length > 0
-      ? Math.round((ratedAnime.reduce((sum, a) => sum + a.globalScore, 0) / ratedAnime.length) * 100) / 100
+      ? Math.round((ratedAnime.reduce((sum, g) => sum + g.globalScore, 0) / ratedAnime.length) * 100) / 100
       : null;
 
   return {
-    totalAnime: safeList.length,
+    totalAnime: grouped.length,
     totalEpisodes,
     totalHours,
     totalDays,
