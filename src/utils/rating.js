@@ -331,6 +331,13 @@ export function formatCountdown(seconds) {
   return `dans ${Math.max(1, minutes)} min`;
 }
 
+export function formatCompactNumber(num) {
+  if (typeof num !== 'number' || Number.isNaN(num) || num <= 0) return '0';
+  if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  if (num >= 1_000) return `${Math.round(num / 1_000)}k`;
+  return `${num}`;
+}
+
 export function estimateSeasonFromTitle(title) {
   if (!title) return null;
   const text = `${title.english || ''} ${title.romaji || ''}`;
@@ -357,6 +364,18 @@ export function detectAnimeAlerts(
 
   if (mutedByVf) return alerts;
 
+  const personalScore = calculateGlobalRating(entry.ratings);
+  const buildHype = (sequel = null) => {
+    const members = sequel?.popularity || entry.popularity || 0;
+    const effectiveMembers = sequel
+      ? Math.max(sequel.popularity || 0, Math.round((entry.popularity || 0) * 0.6))
+      : entry.popularity || 0;
+    const trending = Math.max(sequel?.trending || 0, entry.trending || 0);
+    const favourites = sequel?.favourites || entry.favourites || 0;
+    const anticipationScore = effectiveMembers + trending * 500 + favourites * 2;
+    return { members, trending, favourites, personalScore, anticipationScore };
+  };
+
   const nowSec = Math.floor(Date.now() / 1000);
   const nextEp = entry.nextAiringEpisode;
 
@@ -374,6 +393,7 @@ export function detectAnimeAlerts(
         badge: `Ép. ${latestAired} sorti`,
         detail: `Vous êtes à l'ép. ${entry.currentEpisode}. L'ép. ${latestAired} est disponible !`,
         priority: 3,
+        ...buildHype(null),
       });
     } else if (timeUntil !== null && timeUntil <= 0) {
       alerts.push({
@@ -383,6 +403,7 @@ export function detectAnimeAlerts(
         badge: `Ép. ${nextEp.episode} sorti`,
         detail: `Le nouvel épisode ${nextEp.episode} vient de sortir !`,
         priority: 3,
+        ...buildHype(null),
       });
     } else if (timeUntil !== null && timeUntil <= 7 * 86400) {
       alerts.push({
@@ -392,6 +413,7 @@ export function detectAnimeAlerts(
         badge: `Ép. ${nextEp.episode} ${formatCountdown(timeUntil)}`,
         detail: `Diffusion prévue ${formatCountdown(timeUntil)}`,
         priority: 2,
+        ...buildHype(null),
       });
     }
   }
@@ -419,6 +441,7 @@ export function detectAnimeAlerts(
           badge: 'Nouvelle saison dispo !',
           detail: `${getPreferredTitle(sequel.title)} est disponible (${sequel.episodes ? `${sequel.episodes} ép.` : 'en cours'}).`,
           priority: 3,
+          ...buildHype(sequel),
         });
       }
     } else if (sequel.status === 'NOT_YET_RELEASED') {
@@ -432,6 +455,7 @@ export function detectAnimeAlerts(
         badge: `Saison ${seasonNum} annoncée`,
         detail: `${getPreferredTitle(sequel.title)} annoncée${yearLabel}.`,
         priority: 1,
+        ...buildHype(sequel),
       });
     }
   }

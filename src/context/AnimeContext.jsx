@@ -175,8 +175,9 @@ export function AnimeProvider({ children }) {
     }
   }, []);
 
-  // Quietly enrich any existing LocalStorage entries missing exact seasonsInfo
+  // Quietly enrich any existing entries missing exact seasonsInfo OR sequel hype metadata
   const enrichedIdsRef = useRef(new Set());
+  const hypeSyncedRef = useRef(false);
   useEffect(() => {
     const missingIds = animeList
       .filter((a) => !a.seasonsInfo && !enrichedIdsRef.current.has(a.id))
@@ -195,6 +196,42 @@ export function AnimeProvider({ children }) {
         })
       );
     });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [animeList]);
+
+  useEffect(() => {
+    if (hypeSyncedRef.current || animeList.length === 0) return;
+    const needsHypeRefresh = animeList.some(
+      (a) => typeof a.trending !== 'number' || (a.sequel && typeof a.sequel.popularity !== 'number')
+    );
+    if (!needsHypeRefresh) return;
+
+    hypeSyncedRef.current = true;
+    let cancelled = false;
+    fetchAnimeByIds(animeList.map((a) => a.id))
+      .then((freshItems) => {
+        if (cancelled || freshItems.length === 0) return;
+        const byId = new Map(freshItems.map((m) => [m.id, m]));
+        setAnimeList((prev) =>
+          prev.map((entry) => {
+            const fresh = byId.get(entry.id);
+            if (!fresh) return entry;
+            return {
+              ...entry,
+              popularity: fresh.popularity,
+              trending: fresh.trending,
+              favourites: fresh.favourites,
+              averageScore: fresh.averageScore,
+              nextAiringEpisode: fresh.nextAiringEpisode,
+              sequel: fresh.sequel,
+            };
+          })
+        );
+      })
+      .catch(() => {});
 
     return () => {
       cancelled = true;
@@ -231,6 +268,8 @@ export function AnimeProvider({ children }) {
               genres: fresh.genres,
               averageScore: fresh.averageScore,
               popularity: fresh.popularity,
+              trending: fresh.trending,
+              favourites: fresh.favourites,
               nextAiringEpisode: fresh.nextAiringEpisode,
               sequel: fresh.sequel,
               seasonsInfo,
@@ -663,7 +702,11 @@ export function AnimeProvider({ children }) {
         });
       });
     });
-    return collected.sort((a, b) => b.priority - a.priority);
+    return collected.sort((a, b) => {
+      const hypeDiff = (b.anticipationScore || 0) - (a.anticipationScore || 0);
+      if (hypeDiff !== 0) return hypeDiff;
+      return b.priority - a.priority;
+    });
   }, [animeList, animeByIdMap, settings, dismissedAlertIds]);
 
   const unreadAlertsCount = useMemo(() => allAlerts.filter((a) => !a.isRead).length, [allAlerts]);

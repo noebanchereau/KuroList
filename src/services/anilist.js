@@ -24,6 +24,8 @@ const MEDIA_FIELDS = `
   genres
   averageScore
   popularity
+  trending
+  favourites
   nextAiringEpisode {
     episode
     airingAt
@@ -39,6 +41,10 @@ const MEDIA_FIELDS = `
         status
         seasonYear
         episodes
+        averageScore
+        popularity
+        trending
+        favourites
         title {
           romaji
           english
@@ -104,6 +110,8 @@ export function normalizeMedia(raw) {
     genres: Array.isArray(raw.genres) ? raw.genres : [],
     averageScore: typeof raw.averageScore === 'number' ? raw.averageScore : null,
     popularity: typeof raw.popularity === 'number' ? raw.popularity : 0,
+    trending: typeof raw.trending === 'number' ? raw.trending : 0,
+    favourites: typeof raw.favourites === 'number' ? raw.favourites : 0,
     nextAiringEpisode: raw.nextAiringEpisode
       ? {
           episode: raw.nextAiringEpisode.episode,
@@ -118,6 +126,10 @@ export function normalizeMedia(raw) {
           seasonYear: sequelEdge.node.seasonYear,
           episodes: sequelEdge.node.episodes,
           format: sequelEdge.node.format,
+          averageScore: typeof sequelEdge.node.averageScore === 'number' ? sequelEdge.node.averageScore : null,
+          popularity: typeof sequelEdge.node.popularity === 'number' ? sequelEdge.node.popularity : 0,
+          trending: typeof sequelEdge.node.trending === 'number' ? sequelEdge.node.trending : 0,
+          favourites: typeof sequelEdge.node.favourites === 'number' ? sequelEdge.node.favourites : 0,
           title: sequelEdge.node.title,
           coverImage: sequelEdge.node.coverImage,
         }
@@ -358,6 +370,64 @@ export async function fetchGlobalRanking(sortMode = 'POPULARITY_DESC', { page = 
     seasonsMap = new Map();
   }
 
+  const seen = new Set();
+  const deduped = [];
+  for (const item of rawResults) {
+    const info = seasonsMap.get(item.id);
+    const rootId = info?.seasons?.[0]?.id;
+    const key = rootId ? `root:${rootId}` : `title:${normalizeRootTitleKey(item.title)}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    deduped.push({
+      ...item,
+      seasonsInfo: info || null,
+    });
+    if (deduped.length >= perPage) break;
+  }
+
+  setCached(cacheKey, deduped);
+  return deduped;
+}
+
+/**
+ * Fetches this week's most watched / trending anime from AniList.
+ * Keeps the exact highest-trending season title per franchise.
+ */
+export async function fetchWeeklyTrending({ airingOnly = false, perPage = 10 } = {}) {
+  const cacheKey = `weekly_trending:${airingOnly ? 'airing' : 'all'}:${perPage}`;
+  const cached = getCached(cacheKey);
+  if (cached) return cached;
+
+  const statusClause = airingOnly ? ', status: RELEASING' : '';
+  const fetchCount = Math.min(30, perPage + 8);
+  const query = `
+    query ($page: Int, $perPage: Int) {
+      Page(page: $page, perPage: $perPage) {
+        media(
+          type: ANIME
+          isAdult: false
+          format_in: [TV, TV_SHORT, ONA]
+          sort: [TRENDING_DESC, POPULARITY_DESC]
+          ${statusClause}
+        ) {
+          ${MEDIA_FIELDS}
+        }
+      }
+    }
+  `;
+
+  const data = await graphqlRequest(query, { page: 1, perPage: fetchCount });
+  const rawResults = (data?.Page?.media || []).map(normalizeMedia).filter(Boolean);
+
+  let seasonsMap = new Map();
+  try {
+    seasonsMap = await fetchFranchiseSeasonsBatch(rawResults.map((r) => r.id));
+  } catch {
+    seasonsMap = new Map();
+  }
+
+  // Deduplicate by franchise root while keeping the exact trending season entry
   const seen = new Set();
   const deduped = [];
   for (const item of rawResults) {
