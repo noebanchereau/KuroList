@@ -108,7 +108,12 @@ export async function updateMyProfile(userId, updates = {}) {
     .select('id, username, friend_code, avatar_url, bio, show_list_to_friends, updated_at')
     .single();
 
-  if (error) throw error;
+  if (error) {
+    if (error.code === '23505') {
+      throw new Error('Ce pseudo est déjà utilisé. Choisis-en un autre.');
+    }
+    throw error;
+  }
   return mapProfile(data);
 }
 

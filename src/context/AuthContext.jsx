@@ -1,12 +1,16 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
   AUTH_PROVIDER,
+  deleteOwnAccount as serviceDeleteAccount,
   getInitialAuthUser,
+  resetPasswordForEmail as serviceResetPassword,
   signInWithEmail,
   signOut as serviceSignOut,
   signUpWithEmail,
-  resetPasswordForEmail as serviceResetPassword,
   subscribeToAuthChanges,
+  updateAuthDisplayName as serviceUpdateDisplayName,
+  updateAuthEmail as serviceUpdateEmail,
+  updateAuthPassword as serviceUpdatePassword,
 } from '../services/authService';
 
 const AuthContext = createContext(null);
@@ -65,6 +69,31 @@ export function AuthProvider({ children }) {
     return serviceResetPassword(email);
   }, []);
 
+  const updateDisplayName = useCallback(async (newName) => {
+    const updated = await serviceUpdateDisplayName(newName);
+    if (updated) setUser(updated);
+    return updated;
+  }, []);
+
+  const updateEmail = useCallback(async (newEmail) => {
+    const result = await serviceUpdateEmail(newEmail);
+    if (result?.user) setUser(result.user);
+    return result;
+  }, []);
+
+  const updatePassword = useCallback(async (newPassword) => {
+    return serviceUpdatePassword(newPassword);
+  }, []);
+
+  const deleteAccount = useCallback(async () => {
+    await serviceDeleteAccount();
+    setUser(null);
+  }, []);
+
+  const syncUserDisplayName = useCallback((newName, newAvatar) => {
+    setUser((prev) => (prev ? { ...prev, name: newName, avatar: newAvatar || prev.avatar } : prev));
+  }, []);
+
   const value = {
     user,
     isAuthenticated: Boolean(user),
@@ -77,6 +106,11 @@ export function AuthProvider({ children }) {
     loginWithEmail,
     registerWithEmail,
     requestPasswordReset,
+    updateDisplayName,
+    updateEmail,
+    updatePassword,
+    deleteAccount,
+    syncUserDisplayName,
     logout,
   };
 

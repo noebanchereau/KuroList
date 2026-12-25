@@ -14,7 +14,7 @@ import { useAnime } from './AnimeContext';
 const FriendsContext = createContext(null);
 
 export function FriendsProvider({ children }) {
-  const { user } = useAuth();
+  const { user, updateDisplayName, syncUserDisplayName } = useAuth();
   const { showToast } = useAnime();
 
   const [myProfile, setMyProfile] = useState(null);
@@ -64,14 +64,21 @@ export function FriendsProvider({ children }) {
   }, [refreshFriends]);
 
   const saveProfile = useCallback(
-    async (updates) => {
+    async (updates, { silentToast = false } = {}) => {
       if (!canUseFriends) return null;
       const updated = await updateMyProfile(user.id, updates);
       setMyProfile(updated);
-      showToast('Profil mis à jour !', 'success');
+
+      // Keep AuthContext (Navbar, Paramètres, Accueil, Wrapped) 100% synced with Amis!
+      if (typeof updates.username === 'string' && updated?.username) {
+        syncUserDisplayName(updated.username, updated.avatarUrl);
+        await updateDisplayName(updated.username).catch(() => {});
+      }
+
+      if (!silentToast) showToast('Profil mis à jour !', 'success');
       return updated;
     },
-    [canUseFriends, user, showToast]
+    [canUseFriends, user, showToast, updateDisplayName, syncUserDisplayName]
   );
 
   const sendRequest = useCallback(

@@ -66,10 +66,34 @@ function translateAuthError(message = '') {
   const m = message.toLowerCase();
   if (m.includes('invalid login credentials')) return 'E-mail ou mot de passe incorrect.';
   if (m.includes('email not confirmed')) return 'Veuillez confirmer votre adresse e-mail avant de vous connecter.';
-  if (m.includes('user already registered')) return 'Un compte existe déjà avec cet e-mail.';
-  if (m.includes('password should be at least')) return 'Le mot de passe doit contenir au moins 6 caractères.';
+  if (m.includes('user already registered') || m.includes('email already')) return 'Un compte existe déjà avec cette adresse e-mail.';
+  if (m.includes('password should be at least')) return 'Le mot de passe doit contenir au moins 8 caractères.';
   if (m.includes('invalid email')) return 'Adresse e-mail invalide.';
+  if (m.includes('profiles_username_lower_unique') || m.includes('database error saving new user')) {
+    return 'Ce pseudo est déjà utilisé. Choisis-en un autre.';
+  }
   return message || 'Erreur d’authentification.';
+}
+
+function validatePasswordStrength(password) {
+  if (!password || password.length < 8) {
+    throw new Error('Le mot de passe doit contenir au moins 8 caractères.');
+  }
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    throw new Error('Le mot de passe doit contenir au moins une lettre et un chiffre.');
+  }
+}
+
+export async function checkUsernameAvailable(username) {
+  const clean = (username || '').trim();
+  if (clean.length < 2) return false;
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('is_username_available', { candidate: clean });
+    if (error) return true; // Let DB unique index enforce as fallback
+    return Boolean(data);
+  }
+  const users = readUsersDb();
+  return !users.some((u) => (u.name || '').trim().toLowerCase() === clean.toLowerCase());
 }
 
 export function getStoredUser() {
@@ -156,14 +180,18 @@ export async function signUpWithEmail(name, email, password) {
   if (cleanName.length < 2) {
     throw new Error('Veuillez saisir un pseudo (minimum 2 caractères).');
   }
+  if (cleanName.length > 32) {
+    throw new Error('Le pseudo ne doit pas dépasser 32 caractères.');
+  }
   if (!normalized || !normalized.includes('@')) {
     throw new Error('Veuillez saisir une adresse e-mail valide.');
   }
-  if (!password || password.length < 8) {
-    throw new Error('Le mot de passe doit contenir au moins 8 caractères.');
-  }
-  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
-    throw new Error('Le mot de passe doit contenir au moins une lettre et un chiffre.');
+  validatePasswordStrength(password);
+
+  // Enforce unique username before calling Supabase Auth
+  const usernameFree = await checkUsernameAvailable(cleanName);
+  if (!usernameFree) {
+    throw new Error('Ce pseudo est déjà utilisé. Choisis-en un autre.');
   }
 
   if (isSupabaseConfigured && supabase) {
@@ -180,6 +208,12 @@ export async function signUpWithEmail(name, email, password) {
       },
     });
     if (error) throw new Error(translateAuthError(error.message));
+
+    // Supabase returns an empty identities array when the email is already registered (anti-enumeration)
+    if (Array.isArray(data?.user?.identities) && data.user.identities.length === 0) {
+      throw new Error('Un compte existe déjà avec cette adresse e-mail.');
+    }
+
     if (!data?.session && data?.user) {
       return {
         needsConfirmation: true,
@@ -194,6 +228,9 @@ export async function signUpWithEmail(name, email, password) {
   const users = readUsersDb();
   if (users.some((u) => u.email === normalized)) {
     throw new Error('Un compte local existe déjà avec cet e-mail.');
+  }
+  if (users.some((u) => (u.name || '').trim().toLowerCase() === cleanName.toLowerCase())) {
+    throw new Error('Ce pseudo est déjà utilisé. Choisis-en un autre.');
   }
 
   const user = {
@@ -225,6 +262,94 @@ export async function resetPasswordForEmail(email) {
   }
 
   throw new Error('La réinitialisation de mot de passe nécessite la connexion Supabase.');
+}
+
+export async function updateAuthDisplayName(newName) {
+  const cleanName = (newName || '').trim();
+  if (cleanName.length < 2 || cleanName.length > 32) {
+    throw new Error('Le pseudo doit contenir entre 2 et 32 caractères.');
+  }
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.auth.updateUser({
+      data: {
+        full_name: cleanName,
+        display_name: cleanName,
+        avatar_url: buildAvatarUrl(cleanName),
+      },
+    });
+    if (error) throw new Error(translateAuthError(error.message));
+    return mapSupabaseUser(data?.user);
+  }
+
+  const current = getStoredUser();
+  if (!current) return null;
+  const users = readUsersDb();
+  if (
+    users.some(
+      (u) => u.id !== current.id && (u.name || '').trim().toLowerCase() === cleanName.toLowerCase()
+    )
+  ) {
+    throw new Error('Ce pseudo est déjà utilisé. Choisis-en un autre.');
+  }
+  const updated = { ...current, name: cleanName, avatar: buildAvatarUrl(cleanName) };
+  writeUsersDb(users.map((u) => (u.id === current.id ? { ...u, name: cleanName, avatar: updated.avatar } : u)));
+  return persistUser(updated);
+}
+
+export async function updateAuthEmail(newEmail) {
+  const normalized = (newEmail || '').trim().toLowerCase();
+  if (!normalized || !normalized.includes('@')) {
+    throw new Error('Veuillez saisir une adresse e-mail valide.');
+  }
+  if (isSupabaseConfigured && supabase) {
+    const emailRedirectTo = `${window.location.origin}${window.location.pathname}`;
+    const { error } = await supabase.auth.updateUser(
+      { email: normalized },
+      { emailRedirectTo }
+    );
+    if (error) throw new Error(translateAuthError(error.message));
+    return { needsConfirmation: true, email: normalized };
+  }
+
+  const current = getStoredUser();
+  if (!current) return null;
+  const users = readUsersDb();
+  if (users.some((u) => u.id !== current.id && u.email === normalized)) {
+    throw new Error('Un compte local existe déjà avec cet e-mail.');
+  }
+  const updated = { ...current, email: normalized };
+  writeUsersDb(users.map((u) => (u.id === current.id ? { ...u, email: normalized } : u)));
+  return { user: persistUser(updated), needsConfirmation: false };
+}
+
+export async function updateAuthPassword(newPassword) {
+  validatePasswordStrength(newPassword);
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) throw new Error(translateAuthError(error.message));
+    return true;
+  }
+
+  const current = getStoredUser();
+  if (!current) return false;
+  const users = readUsersDb();
+  writeUsersDb(users.map((u) => (u.id === current.id ? { ...u, password: newPassword } : u)));
+  return true;
+}
+
+export async function deleteOwnAccount() {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.rpc('delete_own_account');
+    if (error) throw new Error(translateAuthError(error.message));
+    await supabase.auth.signOut().catch(() => {});
+  } else {
+    const current = getStoredUser();
+    if (current) {
+      const users = readUsersDb().filter((u) => u.id !== current.id);
+      writeUsersDb(users);
+    }
+  }
+  persistUser(null);
 }
 
 export async function signOut() {
