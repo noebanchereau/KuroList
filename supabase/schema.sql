@@ -15,11 +15,31 @@ revoke all on public.user_anime_data from anon;
 grant select, insert, update, delete on public.user_anime_data to authenticated;
 
 drop policy if exists "Lecture de ses propres données" on public.user_anime_data;
-create policy "Lecture de ses propres données"
+drop policy if exists "Lecture de la liste par les amis acceptés" on public.user_anime_data;
+drop policy if exists "Lecture de ses données ou celles de ses amis acceptés" on public.user_anime_data;
+create policy "Lecture de ses données ou celles de ses amis acceptés"
   on public.user_anime_data
   for select
   to authenticated
-  using ((select auth.uid()) = user_id);
+  using (
+    (select auth.uid()) = user_id
+    or (
+      exists (
+        select 1 from public.friendships f
+        where f.status = 'accepted'
+          and (
+            (f.requester_id = (select auth.uid()) and f.addressee_id = user_anime_data.user_id)
+            or
+            (f.addressee_id = (select auth.uid()) and f.requester_id = user_anime_data.user_id)
+          )
+      )
+      and exists (
+        select 1 from public.profiles p
+        where p.id = user_anime_data.user_id
+          and p.show_list_to_friends = true
+      )
+    )
+  );
 
 drop policy if exists "Création de ses propres données" on public.user_anime_data;
 create policy "Création de ses propres données"
@@ -146,28 +166,3 @@ create policy "Supprimer ou refuser une amitié"
   for delete
   to authenticated
   using ((select auth.uid()) = requester_id or (select auth.uid()) = addressee_id);
-
--- =============================================================================
--- ACCÈS EN LECTURE À LA LISTE D'ANIMÉS PAR LES AMIS ACCEPTÉS (si autorisé)
--- =============================================================================
-drop policy if exists "Lecture de la liste par les amis acceptés" on public.user_anime_data;
-create policy "Lecture de la liste par les amis acceptés"
-  on public.user_anime_data
-  for select
-  to authenticated
-  using (
-    exists (
-      select 1 from public.friendships f
-      where f.status = 'accepted'
-        and (
-          (f.requester_id = (select auth.uid()) and f.addressee_id = user_anime_data.user_id)
-          or
-          (f.addressee_id = (select auth.uid()) and f.requester_id = user_anime_data.user_id)
-        )
-    )
-    and exists (
-      select 1 from public.profiles p
-      where p.id = user_anime_data.user_id
-        and p.show_list_to_friends = true
-    )
-  );
