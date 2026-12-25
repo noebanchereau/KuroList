@@ -10,10 +10,12 @@ import {
   Settings,
   Sparkles,
   Trophy,
+  Users,
   X,
 } from 'lucide-react';
 import { useAnime } from '../context/AnimeContext';
 import { useAuth } from '../context/AuthContext';
+import { useFriends } from '../context/FriendsContext';
 import { getPreferredTitle } from '../utils/rating';
 import SearchBar from './SearchBar';
 import AnimePoster from './AnimePoster';
@@ -23,6 +25,7 @@ const NAV_ITEMS = [
   { id: 'home', label: 'Accueil', Icon: Home },
   { id: 'list', label: 'Ma Liste', Icon: BookmarkCheck },
   { id: 'ranking', label: 'Classement', Icon: Trophy },
+  { id: 'friends', label: 'Amis', Icon: Users },
   { id: 'wrapped', label: 'Wrapped', Icon: Sparkles },
 ];
 
@@ -35,6 +38,7 @@ export default function Navbar({ activeTab, onChangeTab }) {
     openAnimeModal,
   } = useAnime();
   const { user, isAuthenticated, openAuthModal } = useAuth();
+  const { pendingCount } = useFriends();
 
   const [notifOpen, setNotifOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
@@ -114,6 +118,11 @@ export default function Navbar({ activeTab, onChangeTab }) {
                     )}
                     <Icon className="relative z-10 h-4 w-4" />
                     <span className="relative z-10">{label}</span>
+                    {id === 'friends' && pendingCount > 0 && (
+                      <span className="relative z-10 ml-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+                        {pendingCount > 9 ? '9+' : pendingCount}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -130,13 +139,16 @@ export default function Navbar({ activeTab, onChangeTab }) {
                     onClick={() => onChangeTab(id)}
                     title={label}
                     aria-label={label}
-                    className={`rounded-xl p-2 transition ${
+                    className={`relative rounded-xl p-2 transition ${
                       isActive
                         ? 'bg-neon-violet/20 text-purple-200 border border-neon-violet/40'
                         : 'text-slate-300 hover:bg-white/[0.07] hover:text-white'
                     }`}
                   >
                     <Icon className="h-4 w-4" />
+                    {id === 'friends' && pendingCount > 0 && (
+                      <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-rose-500" />
+                    )}
                   </button>
                 );
               })}
@@ -328,7 +340,7 @@ export default function Navbar({ activeTab, onChangeTab }) {
         aria-label="Navigation mobile"
         className="fixed bottom-0 left-0 right-0 z-50 border-t border-white/[0.08] bg-night-950/88 backdrop-blur-2xl md:hidden pb-safe"
       >
-        <div className="mx-auto grid max-w-md grid-cols-4 px-2 pt-2">
+        <div className="mx-auto grid max-w-lg grid-cols-5 px-1 pt-2">
           {NAV_ITEMS.map(({ id, label, Icon }) => {
             const isActive = activeTab === id;
             return (
@@ -347,8 +359,15 @@ export default function Navbar({ activeTab, onChangeTab }) {
                     transition={{ type: 'spring', stiffness: 450, damping: 32 }}
                   />
                 )}
-                <Icon className={`h-5 w-5 ${isActive ? 'text-purple-300' : ''}`} />
-                <span className={`text-[11px] font-medium ${isActive ? 'font-semibold text-white' : ''}`}>
+                <div className="relative">
+                  <Icon className={`h-5 w-5 ${isActive ? 'text-purple-300' : ''}`} />
+                  {id === 'friends' && pendingCount > 0 && (
+                    <span className="absolute -right-2 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white">
+                      {pendingCount > 9 ? '9+' : pendingCount}
+                    </span>
+                  )}
+                </div>
+                <span className={`text-[10px] font-medium truncate max-w-full ${isActive ? 'font-semibold text-white' : ''}`}>
                   {label}
                 </span>
               </button>

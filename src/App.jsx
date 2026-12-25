@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AuthProvider } from './context/AuthContext';
 import { AnimeProvider, useAnime } from './context/AnimeContext';
+import { FriendsProvider } from './context/FriendsContext';
 import Navbar from './components/Navbar';
 import AnimeModal from './components/AnimeModal';
 import AuthModal from './components/AuthModal';
@@ -9,6 +10,7 @@ import Toast from './components/Toast';
 import HomePage from './pages/HomePage';
 import MyListPage from './pages/MyListPage';
 import RankingPage from './pages/RankingPage';
+import FriendsPage from './pages/FriendsPage';
 import WrappedPage from './pages/WrappedPage';
 import SettingsPage from './pages/SettingsPage';
 
@@ -37,6 +39,8 @@ function AppShell() {
         return <MyListPage onNavigate={handleChangeTab} />;
       case 'ranking':
         return <RankingPage />;
+      case 'friends':
+        return <FriendsPage />;
       case 'settings':
         return <SettingsPage />;
       case 'home':
@@ -77,7 +81,9 @@ export default function App() {
   return (
     <AuthProvider>
       <AnimeProvider>
-        <AppShell />
+        <FriendsProvider>
+          <AppShell />
+        </FriendsProvider>
       </AnimeProvider>
     </AuthProvider>
   );
