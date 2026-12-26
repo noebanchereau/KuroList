@@ -18,6 +18,31 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('kurolist_settings_v1');
+          var s = raw ? JSON.parse(raw) : {};
+          var mode = s.themeMode || 'dark';
+          var resolved =
+            mode === 'system'
+              ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+              : (mode === 'light' || mode === 'amoled' || mode === 'dark' ? mode : 'dark');
+          var accent = s.themeAccent || 'violet';
+          var root = document.documentElement;
+          root.setAttribute('data-theme', resolved);
+          root.setAttribute('data-accent', accent);
+          if (resolved === 'light') {
+            root.classList.remove('dark');
+            root.style.colorScheme = 'light';
+          } else {
+            root.classList.add('dark');
+            root.style.colorScheme = 'dark';
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body class="bg-night-950 text-slate-100 antialiased selection:bg-neon-violet/30 selection:text-white">
     <div id="root"></div>

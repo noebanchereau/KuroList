@@ -9,6 +9,7 @@ import { loadCloudUserData, saveCloudUserData } from '../services/cloudSync';
 import { isSupabaseConfigured } from '../services/supabaseClient';
 import { useAuth } from './AuthContext';
 import { createEmptyRatings, detectAnimeAlerts, getPreferredTitle } from '../utils/rating';
+import { applyThemeToDocument } from '../utils/theme';
 
 const LIST_STORAGE_KEY = 'kurolist_anime_list_v1';
 const SETTINGS_STORAGE_KEY = 'kurolist_settings_v1';
@@ -18,6 +19,8 @@ const DISMISSED_ALERTS_KEY = 'kurolist_dismissed_alerts_v1';
 const DEFAULT_SETTINGS = {
   defaultLanguage: 'VOSTFR',
   notifyVostfrForWaitingVf: false,
+  themeMode: 'dark',
+  themeAccent: 'violet',
 };
 
 const AnimeContext = createContext(null);
@@ -86,6 +89,19 @@ export function AnimeProvider({ children }) {
       // Ignore quota errors
     }
   }, [settings]);
+
+  // Apply theme mode & accent palette live (and watch OS changes when set to 'system')
+  useEffect(() => {
+    const mode = settings.themeMode || 'dark';
+    const accent = settings.themeAccent || 'violet';
+    applyThemeToDocument(mode, accent);
+
+    if (mode !== 'system' || typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: light)');
+    const handleChange = () => applyThemeToDocument('system', accent);
+    mq.addEventListener?.('change', handleChange);
+    return () => mq.removeEventListener?.('change', handleChange);
+  }, [settings.themeMode, settings.themeAccent]);
 
   // Persist to LocalStorage
   useEffect(() => {

@@ -2,56 +2,197 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==========================================================================
+   THEME & ACCENT CSS VARIABLES
+   ========================================================================== */
+:root,
+html[data-theme='dark'] {
+  --bg-base: #050711;
+  --bg-surface: rgba(255, 255, 255, 0.035);
+  --bg-surface-hover: rgba(255, 255, 255, 0.06);
+  --bg-panel: rgba(9, 12, 27, 0.88);
+  --bg-header: rgba(5, 7, 17, 0.78);
+  --text-primary: #F1F5F9;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --scrollbar-track: #070A16;
+  --glow-opacity-1: 0.16;
+  --glow-opacity-2: 0.12;
+  --glow-opacity-3: 0.08;
+}
+
+html[data-theme='amoled'] {
+  --bg-base: #000000;
+  --bg-surface: rgba(255, 255, 255, 0.03);
+  --bg-surface-hover: rgba(255, 255, 255, 0.065);
+  --bg-panel: rgba(8, 8, 12, 0.96);
+  --bg-header: rgba(0, 0, 0, 0.88);
+  --text-primary: #FFFFFF;
+  --text-secondary: #D4D4D8;
+  --text-muted: #A1A1AA;
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --scrollbar-track: #000000;
+  --glow-opacity-1: 0.1;
+  --glow-opacity-2: 0.07;
+  --glow-opacity-3: 0.05;
+}
+
+html[data-theme='light'] {
+  --bg-base: #F4F6FB;
+  --bg-surface: rgba(255, 255, 255, 0.86);
+  --bg-surface-hover: rgba(255, 255, 255, 1);
+  --bg-panel: rgba(255, 255, 255, 0.96);
+  --bg-header: rgba(255, 255, 255, 0.82);
+  --text-primary: #0F172A;
+  --text-secondary: #334155;
+  --text-muted: #64748B;
+  --border-subtle: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.16);
+  --scrollbar-track: #E2E8F0;
+  --glow-opacity-1: 0.11;
+  --glow-opacity-2: 0.09;
+  --glow-opacity-3: 0.06;
+}
+
+/* Accent Palettes */
+:root,
+html[data-accent='violet'] {
+  --accent-1: #8B5CF6;
+  --accent-2: #6366F1;
+  --accent-3: #06B6D4;
+  --accent-text-start: #D8B4FE;
+  --accent-rgb: 139, 92, 246;
+  --accent-3-rgb: 6, 182, 212;
+}
+
+html[data-accent='ocean'] {
+  --accent-1: #3B82F6;
+  --accent-2: #2563EB;
+  --accent-3: #06B6D4;
+  --accent-text-start: #93C5FD;
+  --accent-rgb: 59, 130, 246;
+  --accent-3-rgb: 6, 182, 212;
+}
+
+html[data-accent='crimson'] {
+  --accent-1: #EF4444;
+  --accent-2: #E11D48;
+  --accent-3: #F97316;
+  --accent-text-start: #FCA5A5;
+  --accent-rgb: 239, 68, 68;
+  --accent-3-rgb: 249, 115, 22;
+}
+
+html[data-accent='emerald'] {
+  --accent-1: #10B981;
+  --accent-2: #0D9488;
+  --accent-3: #06B6D4;
+  --accent-text-start: #6EE7B7;
+  --accent-rgb: 16, 185, 129;
+  --accent-3-rgb: 6, 182, 212;
+}
+
+html[data-accent='sakura'] {
+  --accent-1: #EC4899;
+  --accent-2: #DB2777;
+  --accent-3: #A855F7;
+  --accent-text-start: #F9A8D4;
+  --accent-rgb: 236, 72, 153;
+  --accent-3-rgb: 168, 85, 247;
+}
+
+html[data-accent='amber'] {
+  --accent-1: #F59E0B;
+  --accent-2: #EA580C;
+  --accent-3: #EF4444;
+  --accent-text-start: #FCD34D;
+  --accent-rgb: 245, 158, 11;
+  --accent-3-rgb: 239, 68, 68;
+}
+
+/* ==========================================================================
+   BASE STYLES
+   ========================================================================== */
 @layer base {
   html {
-    color-scheme: dark;
     scroll-behavior: smooth;
   }
 
   body {
-    @apply bg-night-950 text-slate-100 font-sans min-h-screen overflow-x-hidden;
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-color: var(--bg-base);
+    color: var(--text-primary);
     background-image:
-      radial-gradient(ellipse 65% 45% at 15% -10%, rgba(139, 92, 246, 0.16), transparent 65%),
-      radial-gradient(ellipse 55% 40% at 88% 5%, rgba(6, 182, 212, 0.12), transparent 60%),
-      radial-gradient(ellipse 50% 45% at 50% 100%, rgba(99, 102, 241, 0.08), transparent 65%);
+      radial-gradient(ellipse 65% 45% at 15% -10%, rgba(var(--accent-rgb), var(--glow-opacity-1)), transparent 65%),
+      radial-gradient(ellipse 55% 40% at 88% 5%, rgba(var(--accent-3-rgb), var(--glow-opacity-2)), transparent 60%),
+      radial-gradient(ellipse 50% 45% at 50% 100%, rgba(var(--accent-rgb), var(--glow-opacity-3)), transparent 65%);
     background-attachment: fixed;
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
 
-  /* Custom subtle dark scrollbar */
   ::-webkit-scrollbar {
     width: 7px;
     height: 7px;
   }
 
   ::-webkit-scrollbar-track {
-    background: #070A16;
+    background: var(--scrollbar-track);
   }
 
   ::-webkit-scrollbar-thumb {
-    background: rgba(139, 92, 246, 0.3);
+    background: rgba(var(--accent-rgb), 0.35);
     border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(139, 92, 246, 0.55);
+    background: rgba(var(--accent-rgb), 0.6);
   }
 }
 
+/* ==========================================================================
+   REUSABLE THEME-AWARE COMPONENTS
+   ========================================================================== */
 @layer components {
   .glass-card {
-    @apply bg-white/[0.035] backdrop-blur-xl border border-white/[0.08] rounded-2xl;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    @apply backdrop-blur-xl rounded-2xl;
+  }
+
+  html[data-theme='light'] .glass-card {
+    box-shadow: 0 4px 20px -6px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
   }
 
   .glass-card-hover {
-    @apply glass-card transition-all duration-300 hover:bg-white/[0.06] hover:border-neon-violet/35 hover:shadow-glow-sm;
+    @apply glass-card transition-all duration-300;
+  }
+
+  .glass-card-hover:hover {
+    background-color: var(--bg-surface-hover);
+    border-color: rgba(var(--accent-rgb), 0.42);
+    box-shadow: 0 0 20px -4px rgba(var(--accent-rgb), 0.28);
   }
 
   .glass-panel {
-    @apply bg-night-900/80 backdrop-blur-2xl border border-white/[0.09];
+    background-color: var(--bg-panel);
+    border: 1px solid var(--border-strong);
+    @apply backdrop-blur-2xl;
   }
 
   .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-purple-300 via-neon-violet to-neon-cyan;
+    background-image: linear-gradient(90deg, var(--accent-text-start), var(--accent-1), var(--accent-3));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  html[data-theme='light'] .text-gradient {
+    background-image: linear-gradient(90deg, var(--accent-1), var(--accent-2), var(--accent-3));
   }
 
   .skeleton-shimmer {
@@ -65,19 +206,261 @@
     @apply animate-shimmer;
   }
 
+  html[data-theme='light'] .skeleton-shimmer {
+    background: linear-gradient(
+      90deg,
+      rgba(15, 23, 42, 0.05) 25%,
+      rgba(15, 23, 42, 0.1) 50%,
+      rgba(15, 23, 42, 0.05) 75%
+    );
+    background-size: 200% 100%;
+  }
+
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white
-      bg-gradient-to-r from-neon-violet to-indigo-500 hover:from-purple-500 hover:to-cyan-500
-      shadow-glow-sm hover:shadow-glow transition-all duration-200 active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none;
+    background-image: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+    box-shadow: 0 0 18px -4px rgba(var(--accent-rgb), 0.42);
+  }
+
+  .btn-primary:hover {
+    background-image: linear-gradient(135deg, var(--accent-1), var(--accent-3));
+    box-shadow: 0 0 26px -4px rgba(var(--accent-rgb), 0.55);
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium text-slate-300
-      bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] hover:text-white
-      transition-all duration-200 active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-all duration-200 active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none;
+    color: var(--text-secondary);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .btn-ghost:hover {
+    color: var(--text-primary);
+    background-color: var(--bg-surface-hover);
+    border-color: var(--border-strong);
   }
 }
 
+/* Accent tint sync on active nav pills, toggles & selected cards */
+header .bg-neon-violet\/15,
+header .bg-neon-violet\/20,
+.bg-neon-violet\/15,
+.bg-neon-violet\/20,
+.bg-neon-violet\/25 {
+  background-color: rgba(var(--accent-rgb), 0.16) !important;
+}
+
+.bg-neon-violet {
+  background-color: var(--accent-1) !important;
+}
+
+.border-neon-violet,
+.border-neon-violet\/35,
+.border-neon-violet\/40,
+.border-neon-violet\/45,
+.border-neon-violet\/50 {
+  border-color: rgba(var(--accent-rgb), 0.48) !important;
+}
+
+.ring-neon-violet\/45,
+.ring-neon-violet\/50 {
+  --tw-ring-color: rgba(var(--accent-rgb), 0.48) !important;
+}
+
+/* Selected theme & accent buttons inside Settings keep clean accent border/bg */
+html[data-theme='light'] .bg-neon-violet\/15 {
+  background-color: rgba(var(--accent-rgb), 0.12) !important;
+}
+
+/* ==========================================================================
+   LIGHT MODE ADAPTATIONS (preserves .theme-keep-dark & poster overlays)
+   ========================================================================== */
+html[data-theme='light'] header,
+html[data-theme='light'] nav[aria-label='Navigation mobile'] {
+  background-color: var(--bg-header) !important;
+  border-color: var(--border-subtle) !important;
+}
+
+/* Hero banner on HomePage */
+html[data-theme='light'] section.bg-gradient-to-br {
+  background-image: linear-gradient(
+    135deg,
+    rgba(var(--accent-rgb), 0.12) 0%,
+    rgba(255, 255, 255, 0.94) 50%,
+    rgba(var(--accent-3-rgb), 0.1) 100%
+  ) !important;
+  border-color: rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.12);
+}
+
+/* Soft surfaces inside cards/modals (excluding keep-dark areas) */
+html[data-theme='light'] :not(.theme-keep-dark) .bg-night-900,
+html[data-theme='light'] :not(.theme-keep-dark) .bg-night-900\/95,
+html[data-theme='light'] :not(.theme-keep-dark) .bg-night-950\/90,
+html[data-theme='light'] :not(.theme-keep-dark) .bg-night-950\/95,
+html[data-theme='light'] :not(.theme-keep-dark) .bg-night-950\/75,
+html[data-theme='light'] :not(.theme-keep-dark) .bg-night-950\/50,
+html[data-theme='light'] :not(.theme-keep-dark) .bg-night-950\/70 {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+}
+
+html[data-theme='light'] .bg-white\/\[0\.02\],
+html[data-theme='light'] .bg-white\/\[0\.025\],
+html[data-theme='light'] .bg-white\/\[0\.03\],
+html[data-theme='light'] .bg-white\/\[0\.035\],
+html[data-theme='light'] .bg-white\/\[0\.04\],
+html[data-theme='light'] .bg-white\/\[0\.045\],
+html[data-theme='light'] .bg-white\/\[0\.05\],
+html[data-theme='light'] .bg-white\/\[0\.06\],
+html[data-theme='light'] .bg-white\/\[0\.07\],
+html[data-theme='light'] .bg-white\/\[0\.08\],
+html[data-theme='light'] .bg-white\/\[0\.09\],
+html[data-theme='light'] .bg-white\/5,
+html[data-theme='light'] .bg-white\/10 {
+  background-color: rgba(15, 23, 42, 0.045) !important;
+}
+
+html[data-theme='light'] .hover\:bg-white\/\[0\.06\]:hover,
+html[data-theme='light'] .hover\:bg-white\/\[0\.07\]:hover,
+html[data-theme='light'] .hover\:bg-white\/\[0\.09\]:hover,
+html[data-theme='light'] .hover\:bg-white\/10:hover,
+html[data-theme='light'] .hover\:bg-white\/15:hover {
+  background-color: rgba(15, 23, 42, 0.085) !important;
+}
+
+/* Text legibility in Light Mode */
+html[data-theme='light'] .text-white:not(.btn-primary):not(.btn-primary *):not(.bg-rose-500):not(.bg-rose-600):not(.bg-neon-violet):not(.theme-keep-dark):not(.theme-keep-dark *),
+html[data-theme='light'] .text-slate-100:not(.theme-keep-dark *),
+html[data-theme='light'] .text-slate-200:not(.theme-keep-dark *) {
+  color: #0F172A;
+}
+
+html[data-theme='light'] .text-slate-300:not(.theme-keep-dark *) {
+  color: #334155;
+}
+
+html[data-theme='light'] .text-slate-400:not(.theme-keep-dark *),
+html[data-theme='light'] .text-slate-500:not(.theme-keep-dark *) {
+  color: #64748B;
+}
+
+/* Rich accessible semantic colors in Light Mode */
+html[data-theme='light'] .text-purple-100:not(.theme-keep-dark *),
+html[data-theme='light'] .text-purple-200:not(.theme-keep-dark *),
+html[data-theme='light'] .text-purple-300:not(.theme-keep-dark *) {
+  color: #6D28D9;
+}
+
+html[data-theme='light'] .text-cyan-100:not(.theme-keep-dark *),
+html[data-theme='light'] .text-cyan-200:not(.theme-keep-dark *),
+html[data-theme='light'] .text-cyan-200\/80:not(.theme-keep-dark *),
+html[data-theme='light'] .text-cyan-200\/85:not(.theme-keep-dark *),
+html[data-theme='light'] .text-cyan-200\/90:not(.theme-keep-dark *),
+html[data-theme='light'] .text-cyan-300:not(.theme-keep-dark *) {
+  color: #0E7490;
+}
+
+html[data-theme='light'] .text-emerald-100:not(.theme-keep-dark *),
+html[data-theme='light'] .text-emerald-200:not(.theme-keep-dark *),
+html[data-theme='light'] .text-emerald-300:not(.theme-keep-dark *) {
+  color: #047857;
+}
+
+html[data-theme='light'] .text-amber-100:not(.theme-keep-dark *),
+html[data-theme='light'] .text-amber-200:not(.theme-keep-dark *),
+html[data-theme='light'] .text-amber-300:not(.theme-keep-dark *),
+html[data-theme='light'] .text-amber-300\/80:not(.theme-keep-dark *),
+html[data-theme='light'] .text-amber-300\/90:not(.theme-keep-dark *) {
+  color: #B45309;
+}
+
+html[data-theme='light'] .text-orange-100:not(.theme-keep-dark *),
+html[data-theme='light'] .text-orange-200:not(.theme-keep-dark *),
+html[data-theme='light'] .text-orange-300:not(.theme-keep-dark *) {
+  color: #C2410C;
+}
+
+html[data-theme='light'] .text-rose-200:not(.theme-keep-dark *),
+html[data-theme='light'] .text-rose-300:not(.theme-keep-dark *) {
+  color: #BE123C;
+}
+
+html[data-theme='light'] .text-sky-300:not(.theme-keep-dark *) {
+  color: #0369A1;
+}
+
+html[data-theme='light'] .text-violet-200:not(.theme-keep-dark *) {
+  color: #6D28D9;
+}
+
+/* Keep badges placed directly on dark poster images readable in light mode */
+html[data-theme='light'] .bg-night-950\/85 {
+  background-color: rgba(9, 12, 27, 0.85) !important;
+  color: #F8FAFC !important;
+}
+html[data-theme='light'] .bg-night-950\/85.text-amber-300,
+html[data-theme='light'] .bg-night-950\/85 .text-amber-300 {
+  color: #FCD34D !important;
+}
+html[data-theme='light'] .bg-night-950\/85.text-cyan-200 {
+  color: #A5F3FC !important;
+}
+
+/* Borders & dividers in Light Mode */
+html[data-theme='light'] .border-white\/\[0\.05\],
+html[data-theme='light'] .border-white\/\[0\.06\],
+html[data-theme='light'] .border-white\/\[0\.07\],
+html[data-theme='light'] .border-white\/\[0\.08\],
+html[data-theme='light'] .border-white\/\[0\.09\],
+html[data-theme='light'] .border-white\/\[0\.1\],
+html[data-theme='light'] .border-white\/\[0\.12\],
+html[data-theme='light'] .border-white\/10,
+html[data-theme='light'] .border-white\/15,
+html[data-theme='light'] .border-white\/20,
+html[data-theme='light'] .divide-white\/\[0\.05\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+
+/* Inputs & selects in Light Mode */
+html[data-theme='light'] input:not([type='checkbox']):not([type='radio']),
+html[data-theme='light'] select,
+html[data-theme='light'] textarea {
+  background-color: rgba(255, 255, 255, 0.92);
+  color: #0F172A;
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+html[data-theme='light'] input::placeholder,
+html[data-theme='light'] textarea::placeholder {
+  color: #64748B;
+}
+
+/* Preserve crisp dark look inside Wrapped full-screen story overlay */
+.theme-keep-dark {
+  color-scheme: dark;
+  color: #FFFFFF;
+}
+
+/* Also make the light mode hero gradient & active nav pill respect accent nicely */
+html[data-theme='light'] .hover\:border-neon-violet\/40:hover {
+  border-color: rgba(var(--accent-rgb), 0.45) !important;
+}
+
+/* Reset modal backdrop blur overlay in light mode stays dark tinted */
+html[data-theme='light'] .bg-black\/70,
+html[data-theme='light'] .bg-black\/75 {
+  background-color: rgba(15, 23, 42, 0.45) !important;
+}
+
+/* AMOLED deeper surface tweak */
+html[data-theme='amoled'] .bg-night-900,
+html[data-theme='amoled'] .bg-night-900\/95,
+html[data-theme='amoled'] .bg-night-950\/90,
+html[data-theme='amoled'] .bg-night-950\/95 {
+  background-color: rgba(6, 6, 9, 0.97) !important;
+}
+
+/* Utilities */
 .pb-safe {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }

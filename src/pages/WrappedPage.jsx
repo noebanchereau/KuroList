@@ -116,7 +116,7 @@ export default function WrappedPage({ onClose }) {
       exit={{ opacity: 0 }}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className={`fixed inset-0 z-[100] flex flex-col overflow-hidden bg-gradient-to-br ${SLIDE_BG[slide]} text-white select-none`}
+      className={`theme-keep-dark fixed inset-0 z-[100] flex flex-col overflow-hidden bg-gradient-to-br ${SLIDE_BG[slide]} text-white select-none`}
     >
       {/* Ambient glows */}
       <div className="pointer-events-none absolute -left-24 top-1/4 h-80 w-80 rounded-full bg-neon-violet/25 blur-[110px] animate-float-slow" />

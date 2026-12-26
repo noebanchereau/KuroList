@@ -118,13 +118,16 @@ export default function RankingPage() {
                 type="button"
                 onClick={() => setMode(id)}
                 className={`relative inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition sm:text-sm ${
-                  active ? 'text-white' : 'text-slate-400 hover:text-white'
+                  active ? 'theme-keep-dark text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="ranking-mode-pill"
-                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-neon-violet to-indigo-500 shadow-glow-sm"
+                    className="absolute inset-0 rounded-xl shadow-glow-sm"
+                    style={{
+                      backgroundImage: 'linear-gradient(135deg, var(--accent-1), var(--accent-2))',
+                    }}
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                   />
                 )}
